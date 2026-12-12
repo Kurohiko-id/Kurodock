@@ -2,6 +2,8 @@
 
 <h1 align="center">Kuro Dock</h1>
 
+<p align="center"><b>Plugin OBS: Scene Organizer · Search · Notes · Toolbar · Emergency Button</b></p>
+
 <p align="center">
   <a href="https://kurohiko.id">kurohiko.id</a> ·
   <a href="https://ko-fi.com/kurohikoid">Dukung via Ko-fi</a> ·
