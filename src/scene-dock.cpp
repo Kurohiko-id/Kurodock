@@ -360,14 +360,7 @@ public:
 		const bool source = !index.data(SourceRole).toString().isEmpty();
 		const bool scene = index.data(UuidRole).isValid();
 		if (!scene && !source) {
-			if (kuro) {
-				paintHeader(p, option, index);
-			} else {
-				// A group is selectable only so it can be dragged; do not show it.
-				QStyleOptionViewItem plain = option;
-				plain.state &= ~(QStyle::State_Selected | QStyle::State_HasFocus);
-				QStyledItemDelegate::paint(p, plain, index);
-			}
+			paintHeader(p, option, index);
 			return;
 		}
 
@@ -378,12 +371,9 @@ public:
 		const QColor color = index.data(ColorRole).value<QColor>();
 		QColor text = kuro ? KuroText : o.palette.color(QPalette::Text);
 		QColor fill;
-		if (color.isValid()) {
-			fill = color;
-			text = color.lightness() > 150 ? QColor(Qt::black) : QColor(Qt::white);
-		} else if (selected) {
+		if (selected) {
 			fill = accent;
-			fill.setAlpha(60);
+			fill.setAlpha(45);
 		} else if (o.state & QStyle::State_MouseOver) {
 			fill = text;
 			fill.setAlpha(20);
@@ -398,21 +388,28 @@ public:
 			p->setBrush(fill);
 			p->drawRoundedRect(row, radius, radius);
 		}
-		if (selected) { // an outline, so a colored row still shows it is selected
-			p->setPen(QPen(accent, 1));
-			p->setBrush(Qt::NoBrush);
-			p->drawRoundedRect(row, radius, radius);
-		}
-
-		int left = o.rect.left() + 10;
-		int right = o.rect.right() - 8;
 		const int middle = o.rect.center().y();
+		// Scene color: a short bar at the left edge; text keeps the theme color.
+		// Colors picked for the old full-row fill are often dark or dull: show
+		// the bar bright and saturated so it reads on a dark dock. Greys stay grey.
+		if (color.isValid()) {
+			const QColor hsl = color.toHsl();
+			const float s = hsl.hslHue() < 0 ? 0 : std::max(hsl.hslSaturationF(), 0.65f);
+			const float l = std::clamp(hsl.lightnessF(), 0.55f, 0.68f);
+			p->setPen(Qt::NoPen);
+			p->setBrush(QColor::fromHslF(std::max(hsl.hslHueF(), 0.0f), s, l));
+			p->drawRoundedRect(QRectF(o.rect.left() + 5, middle - 8, 4, 16), 2, 2);
+		}
+		int left = o.rect.left() + 16;
+		int right = o.rect.right() - 8;
 		if (!o.icon.isNull()) {
 			o.icon.paint(p, QRect(left, middle - 8, 16, 16));
 			left += 24;
 		}
 
-		if (const int star = index.data(StarRole).toInt()) {
+		// An empty star only shows on hover or selection; a filled one always.
+		const int star = index.data(StarRole).toInt();
+		if (star == 2 || (star && (selected || (o.state & QStyle::State_MouseOver)))) {
 			QColor outline = text;
 			outline.setAlpha(110);
 			glyph(star == 2 ? "star-filled" : "star", star == 2 ? StarColor : outline, 14)
@@ -447,48 +444,52 @@ public:
 			right -= width + 8;
 		}
 
-		p->setFont(o.font);
+		QFont font = o.font;
+		font.setBold(false); // some themes bold the selected row
+		p->setFont(font);
 		p->setPen(text);
 		const QRect textRect(left, o.rect.top(), std::max(0, right - left), o.rect.height());
 		p->drawText(textRect, Qt::AlignVCenter | Qt::AlignLeft,
-			    QFontMetrics(o.font).elidedText(o.text, Qt::ElideRight, textRect.width()));
+			    QFontMetrics(font).elidedText(o.text, Qt::ElideRight, textRect.width()));
 		p->restore();
 	}
 
 private:
-	// Group rows and the "SOURCES" header under the Kuro theme.
+	// Group rows and the "SOURCES" header: small muted capitals, in any theme.
+	// A group is selectable only so it can be dragged; selection is not shown.
 	void paintHeader(QPainter *p, const QStyleOptionViewItem &option, const QModelIndex &index) const
 	{
 		QStyleOptionViewItem o = option;
 		initStyleOption(&o, index);
-		const bool group = index.data(GroupRole).isValid();
+		QColor muted = KuroMuted;
+		if (!Kuro::get()->kuroTheme()) {
+			muted = o.palette.color(QPalette::Text);
+			muted.setAlpha(140);
+		}
 		p->save();
 		p->setRenderHint(QPainter::Antialiasing);
 		int left = o.rect.left() + 6;
-		const int middle = o.rect.center().y();
+		const int middle = o.rect.center().y() + 2; // sits closer to the rows below it
 		QFont font = o.font;
-		if (group) {
+		font.setBold(false);
+		font.setCapitalization(QFont::AllUppercase);
+		font.setLetterSpacing(QFont::AbsoluteSpacing, 1);
+		if (font.pointSizeF() > 0)
+			font.setPointSizeF(font.pointSizeF() * 0.8);
+		if (index.data(GroupRole).isValid()) {
 			auto *view = qobject_cast<const QTreeView *>(o.widget);
 			const bool open = view && view->isExpanded(index);
 			p->save();
-			p->translate(left + 6, middle);
+			p->translate(left + 4, middle);
 			p->rotate(open ? 90 : 0);
-			glyph("chevron", KuroMuted, 12).paint(p, QRect(-6, -6, 12, 12));
+			glyph("chevron", muted, 10).paint(p, QRect(-5, -5, 10, 10));
 			p->restore();
-			left += 18;
-			font.setBold(true);
-			p->setFont(font);
-			p->setPen(KuroText);
-			p->drawText(QRect(left, o.rect.top(), o.rect.width() - left, o.rect.height()), Qt::AlignVCenter,
-				    QFontMetrics(font).elidedText(o.text, Qt::ElideRight, o.rect.width() - left));
-		} else {
-			font.setBold(true);
-			if (font.pointSizeF() > 0)
-				font.setPointSizeF(font.pointSizeF() * 0.85);
-			p->setFont(font);
-			p->setPen(KuroMuted);
-			p->drawText(o.rect.adjusted(6, 0, 0, 0), Qt::AlignVCenter, o.text);
+			left += 14;
 		}
+		p->setFont(font);
+		p->setPen(muted);
+		const QRect textRect(left, middle - o.rect.height() / 2, o.rect.right() - left, o.rect.height());
+		p->drawText(textRect, Qt::AlignVCenter, QFontMetrics(font).elidedText(o.text, Qt::ElideRight, textRect.width()));
 		p->restore();
 	}
 };
