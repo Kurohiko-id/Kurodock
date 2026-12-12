@@ -74,7 +74,7 @@ public:
 			button->setText(QString::number(slot));
 			button->setFixedSize(36, 36);
 			button->setContextMenuPolicy(Qt::CustomContextMenu);
-			QFont font = button->font();
+			QFont font; // only the weight is set, so the family still follows the dock (Inter)
 			font.setBold(true);
 			button->setFont(font);
 			connect(button, &QToolButton::clicked, kuro, [slot] { Kuro::get()->restoreLayout(slot); });

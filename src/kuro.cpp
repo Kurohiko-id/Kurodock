@@ -22,6 +22,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <graphics/vec2.h>
 #include <util/config-file.h>
 
+#include <QApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QDockWidget>
@@ -52,7 +53,6 @@ constexpr const char *EmergencyMusicName = "Kuro Emergency Music";
 // Applied to our dock widgets only, never to the rest of OBS.
 constexpr const char *KuroQss = R"(
 #kuroRoot { background: #1b1d24; color: #e6e8ec; }
-#kuroRoot, #kuroRoot * { font-family: "Inter", "Segoe UI"; }
 #kuroRoot QTabBar { background: transparent; }
 #kuroRoot QTabBar::tab { background: transparent; color: #8a90a0; border: none; border-radius: 6px; padding: 6px 12px; margin: 0 4px 2px 0; min-width: 0; }
 #kuroRoot QTabBar::tab:selected { background: #2c303b; color: #e6e8ec; }
@@ -623,9 +623,20 @@ void Kuro::clearLayout(int slot)
 
 void Kuro::style(QWidget *root) const
 {
+	// Docks call this on every update; re-applying the same sheet would
+	// re-polish the whole dock each time.
+	const QString sheet = kuroTheme() ? QString::fromUtf8(KuroQss) : QString();
+	if (root->objectName() == "kuroRoot" && root->styleSheet() == sheet)
+		return;
 	root->setObjectName("kuroRoot");
 	root->setAttribute(Qt::WA_StyledBackground); // a plain QWidget paints no stylesheet background without it
-	root->setStyleSheet(kuroTheme() ? QString::fromUtf8(KuroQss) : QString());
+	root->setStyleSheet(sheet);
+	// Inter for the Kuro theme: set on the root, inherited by every child
+	// (cheaper than a stylesheet font rule matched against each widget).
+	QFont font = QApplication::font();
+	if (kuroTheme())
+		font.setFamilies({"Inter", "Segoe UI"});
+	root->setFont(font);
 }
 
 // OBS exposes its themed source icons as properties of the main window.
