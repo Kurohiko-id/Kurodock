@@ -88,7 +88,7 @@ bool isSource(const QTreeWidgetItem *item)
 QStringList toStringList(const QJsonValue &array)
 {
 	QStringList list;
-	for (const QJsonValue &value : array.toArray())
+	for (const QJsonValue value : array.toArray())
 		list.append(value.toString());
 	return list;
 }
@@ -108,7 +108,7 @@ QJsonArray layoutOf(const QJsonObject &dock)
 	// Version 1.1.0 kept groups and ungrouped scenes in separate lists.
 	QJsonArray layout;
 	QSet<QString> grouped;
-	for (const QJsonValue &group : dock["groups"].toArray()) {
+	for (const QJsonValue group : dock["groups"].toArray()) {
 		layout.append(group);
 		for (const QString &uuid : toStringList(group.toObject()["scenes"]))
 			grouped.insert(uuid);
@@ -216,7 +216,7 @@ QList<SourceHit> findSources(const QString &query)
 QJsonArray layoutWithout(const QJsonArray &layout, const QString &uuid)
 {
 	QJsonArray result;
-	for (const QJsonValue &entry : layout) {
+	for (const QJsonValue entry : layout) {
 		if (entry.isString()) {
 			if (entry.toString() != uuid)
 				result.append(entry);
@@ -261,7 +261,7 @@ void setTabLayout(int tab, const QJsonArray &layout)
 QStringList tabScenes(int tab)
 {
 	QStringList scenes;
-	for (const QJsonValue &entry : tabLayout(tab))
+	for (const QJsonValue entry : tabLayout(tab))
 		scenes += entry.isString() ? QStringList{entry.toString()} : toStringList(entry.toObject()["scenes"]);
 	return scenes;
 }
@@ -352,7 +352,8 @@ public:
 	QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
 	{
 		QSize size = QStyledItemDelegate::sizeHint(option, index);
-		size.setHeight(index.data(UuidRole).isValid() || !index.data(SourceRole).toString().isEmpty() ? 32 : 30);
+		size.setHeight(index.data(UuidRole).isValid() || !index.data(SourceRole).toString().isEmpty() ? 32
+													      : 30);
 		return size;
 	}
 
@@ -442,7 +443,8 @@ public:
 			muted.setAlpha(170);
 			p->setFont(small);
 			p->setPen(muted);
-			p->drawText(QRect(right - width, o.rect.top(), width, o.rect.height()), Qt::AlignVCenter, count);
+			p->drawText(QRect(right - width, o.rect.top(), width, o.rect.height()), Qt::AlignVCenter,
+				    count);
 			right -= width + 8;
 		}
 
@@ -491,7 +493,8 @@ private:
 		p->setFont(font);
 		p->setPen(muted);
 		const QRect textRect(left, middle - o.rect.height() / 2, o.rect.right() - left, o.rect.height());
-		p->drawText(textRect, Qt::AlignVCenter, QFontMetrics(font).elidedText(o.text, Qt::ElideRight, textRect.width()));
+		p->drawText(textRect, Qt::AlignVCenter,
+			    QFontMetrics(font).elidedText(o.text, Qt::ElideRight, textRect.width()));
 		p->restore();
 	}
 };
@@ -538,8 +541,7 @@ protected:
 	{
 		QTreeWidgetItem *dragged = currentItem();
 		QTreeWidgetItem *target = itemAt(event->position().toPoint());
-		if (dragged && isGroup(dragged) && target &&
-		    (dropIndicatorPosition() == OnItem || target->parent())) {
+		if (dragged && isGroup(dragged) && target && (dropIndicatorPosition() == OnItem || target->parent())) {
 			event->ignore();
 			return;
 		}
@@ -588,8 +590,8 @@ private:
 	bool tabView() const { return !all || tab() >= 2; }      // a user tab: scenes and groups
 
 	const QString id;
-	const bool all;      // the Kuro Scenes dock; otherwise a detached tab's dock
-	const QString tabId; // detached tab's dock only
+	const bool all;          // the Kuro Scenes dock; otherwise a detached tab's dock
+	const QString tabId;     // detached tab's dock only
 	QTabBar *tabs = nullptr; // main dock only: All, Favorites, user tabs
 	QLineEdit *search;
 	QAction *searchIcon = nullptr;
@@ -621,8 +623,12 @@ SceneDock::SceneDock(const QString &dockId, bool allScenes, QWidget *parent)
 	tree->setSelectionMode(QAbstractItemView::SingleSelection);
 	tree->setDragDropMode(QAbstractItemView::InternalMove);
 	tree->setDefaultDropAction(Qt::MoveAction);
-	tree->onDrop = [this] { store(); };
-	tree->onStar = [](QTreeWidgetItem *item) { toggleInTab(1, item->data(0, UuidRole).toString()); };
+	tree->onDrop = [this] {
+		store();
+	};
+	tree->onStar = [](QTreeWidgetItem *item) {
+		toggleInTab(1, item->data(0, UuidRole).toString());
+	};
 
 	auto *layout = new QVBoxLayout(this);
 	layout->setContentsMargins(6, 6, 6, 6);
@@ -719,7 +725,7 @@ void SceneDock::restyle()
 	if (searchIcon)
 		search->removeAction(searchIcon);
 	searchIcon = search->addAction(glyph("search", iconColor), QLineEdit::LeadingPosition);
-	search->setFixedHeight(32); // same height in every dock and theme
+	search->setFixedHeight(32);   // same height in every dock and theme
 	tree->setRootIsDecorated(!k); // the Kuro theme draws its own chevrons
 	tree->viewport()->update();
 }
@@ -798,7 +804,7 @@ void SceneDock::syncTabs()
 		tabs->removeTab(2);
 	// Detached tabs stay in the bar, hidden, so every index keeps its meaning
 	// and a merged tab comes back where it was.
-	for (const QJsonValue &entry : kuro->col["tabs"].toArray()) {
+	for (const QJsonValue entry : kuro->col["tabs"].toArray()) {
 		const int at = tabs->addTab(entry.toObject()["name"].toString());
 		tabs->setTabVisible(at, !entry.toObject()["detached"].toBool());
 	}
@@ -900,7 +906,7 @@ void SceneDock::rebuild()
 		return;
 	}
 
-	for (const QJsonValue &entry : layout) {
+	for (const QJsonValue entry : layout) {
 		if (entry.isString()) {
 			addScene(entry.toString(), nullptr);
 			continue;
@@ -1037,8 +1043,8 @@ void SceneDock::showSourceMenu(const QString &sourceUuid, const QStringList &sce
 			if (!scene || !source)
 				return;
 			Kuro::get()->activateScene(scene, false);
-			obs_sceneitem_t *item =
-				obs_scene_find_source_recursive(obs_scene_from_source(scene), obs_source_get_name(source));
+			obs_sceneitem_t *item = obs_scene_find_source_recursive(obs_scene_from_source(scene),
+										obs_source_get_name(source));
 			if (item)
 				obs_sceneitem_select(item, true);
 		});
@@ -1065,8 +1071,8 @@ void SceneDock::showSourceMenu(const QString &sourceUuid, const QStringList &sce
 		QColor color = palette().color(QPalette::WindowText);
 		if (!visible)
 			color.setAlpha(120);
-		menu.addAction(glyph(visible ? "eye" : "eye-off", color, 16), QString::fromUtf8(obs_source_get_name(scene)),
-			       this, [itemIn, sceneUuid, sourceUuid] {
+		menu.addAction(glyph(visible ? "eye" : "eye-off", color, 16),
+			       QString::fromUtf8(obs_source_get_name(scene)), this, [itemIn, sceneUuid, sourceUuid] {
 				       if (obs_sceneitem_t *item = itemIn(sceneUuid, sourceUuid))
 					       obs_sceneitem_set_visible(item, !obs_sceneitem_visible(item));
 			       });
@@ -1111,7 +1117,6 @@ void SceneDock::showMenu(const QPoint &pos)
 	// A menu action can run after the tree was rebuilt (a scene was added
 	// elsewhere while the menu was open), so actions look items up again by
 	// UUID or name instead of keeping item pointers.
-	Kuro *kuro = Kuro::get();
 	QTreeWidgetItem *item = tree->itemAt(pos);
 	if (item && item->data(0, SourceRole).isValid()) {
 		if (isSource(item))
@@ -1161,7 +1166,8 @@ void SceneDock::showMenu(const QPoint &pos)
 
 		const bool favorite = item->data(0, StarRole).toInt() == 2;
 		menu.addAction(glyph(favorite ? "star" : "star-filled", favorite ? KuroMuted : StarColor, 14),
-			       T(favorite ? "Favorite.Remove" : "Favorite.Add"), this, [uuid] { toggleInTab(1, uuid); });
+			       T(favorite ? "Favorite.Remove" : "Favorite.Add"), this,
+			       [uuid] { toggleInTab(1, uuid); });
 		if (tab() >= 2) {
 			const int t = tab();
 			menu.addAction(T("Tab.RemoveFromThis"), this, [uuid, t] { toggleInTab(t, uuid); });
@@ -1169,7 +1175,8 @@ void SceneDock::showMenu(const QPoint &pos)
 		if (all) {
 			QMenu *tabMenu = menu.addMenu(T("Tab.AddTo"));
 			for (int t = 2; t < tabs->count(); t++) {
-				QAction *action = tabMenu->addAction(tabs->tabText(t), this, [uuid, t] { toggleInTab(t, uuid); });
+				QAction *action =
+					tabMenu->addAction(tabs->tabText(t), this, [uuid, t] { toggleInTab(t, uuid); });
 				action->setCheckable(true);
 				action->setChecked(tabScenes(t).contains(uuid));
 			}
@@ -1184,7 +1191,8 @@ void SceneDock::showMenu(const QPoint &pos)
 		menu.addSeparator();
 		if (favoritesView()) { // a flat list: no groups or colors here
 			if (!all)
-				menu.addAction(T("Tab.Merge"), this, [this] { Kuro::get()->setTabDetached(tabId, false); });
+				menu.addAction(T("Tab.Merge"), this,
+					       [this] { Kuro::get()->setTabDetached(tabId, false); });
 			menu.addAction(T("Settings.Open"), this, [this] { showSettingsDialog(this); });
 			menu.exec(tree->viewport()->mapToGlobal(pos));
 			return;
@@ -1243,7 +1251,8 @@ void SceneDock::showMenu(const QPoint &pos)
 			QPixmap swatch(14, 14);
 			swatch.fill(QColor(entry.hex));
 			const QString hex = QString::fromUtf8(entry.hex);
-			colorMenu->addAction(QIcon(swatch), T(entry.key), this, [setColor, uuid, hex] { setColor(uuid, hex); });
+			colorMenu->addAction(QIcon(swatch), T(entry.key), this,
+					     [setColor, uuid, hex] { setColor(uuid, hex); });
 		}
 		colorMenu->addSeparator();
 		colorMenu->addAction(T("Color.None"), this, [setColor, uuid] { setColor(uuid, QString()); });
@@ -1257,7 +1266,8 @@ void SceneDock::showMenu(const QPoint &pos)
 					return;
 				const QString name = QString::fromUtf8(obs_source_get_name(scene));
 				QMessageBox box(QMessageBox::Warning, T("DeleteScene.Title"),
-						T("DeleteScene.Confirm").arg(name), QMessageBox::Yes | QMessageBox::Cancel, this);
+						T("DeleteScene.Confirm").arg(name),
+						QMessageBox::Yes | QMessageBox::Cancel, this);
 				box.setDefaultButton(QMessageBox::Cancel); // Enter must not delete
 				box.button(QMessageBox::Yes)->setText(T("DeleteScene.Yes"));
 				if (box.exec() == QMessageBox::Yes)

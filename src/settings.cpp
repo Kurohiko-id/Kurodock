@@ -65,7 +65,7 @@ QWidget *tabsSection(QWidget *parent)
 	auto *list = new QListWidget(box);
 	auto refill = [list] {
 		list->clear();
-		for (const QJsonValue &entry : Kuro::get()->col["tabs"].toArray())
+		for (const QJsonValue entry : Kuro::get()->col["tabs"].toArray())
 			list->addItem(entry["name"].toString());
 	};
 	refill();
@@ -156,9 +156,11 @@ QLabel *barButton(QWidget *parent, const QString &glyphName, const QString &numb
 	if (dim)
 		text.setAlpha(110);
 	label->setStyleSheet(
-		QStringLiteral("QLabel { background: %1; border: %2; border-radius: 5px; color: %3; font-weight: bold; }")
+		QStringLiteral(
+			"QLabel { background: %1; border: %2; border-radius: 5px; color: %3; font-weight: bold; }")
 			.arg(emergency ? QStringLiteral("transparent") : face.name(),
-			     emergency ? QStringLiteral("2px solid #e0564f") : QStringLiteral("none"), text.name(QColor::HexArgb)));
+			     emergency ? QStringLiteral("2px solid #e0564f") : QStringLiteral("none"),
+			     text.name(QColor::HexArgb)));
 	if (number.isEmpty())
 		label->setPixmap(glyph(glyphName, emergency ? QColor(0xe0, 0x56, 0x4f) : text, 18).pixmap(18, 18));
 	else
@@ -180,12 +182,13 @@ QWidget *aboutSection(QWidget *parent)
 	head->addWidget(version, 1);
 	head->addWidget(check);
 
-	auto *support = new QLabel(T("Settings.Support").arg(QStringLiteral(
-					   "<a href=\"https://kurohiko.id\">kurohiko.id</a> · "
-					   "<a href=\"https://ko-fi.com/kurohikoid\">Ko-fi</a> · "
-					   "<a href=\"https://saweria.co/Kurohiko\">Saweria</a> · "
-					   "<a href=\"https://kurohikotopup.com\">kurohikotopup.com</a>")),
-				   box);
+	auto *support =
+		new QLabel(T("Settings.Support")
+				   .arg(QStringLiteral("<a href=\"https://kurohiko.id\">kurohiko.id</a> · "
+						       "<a href=\"https://ko-fi.com/kurohikoid\">Ko-fi</a> · "
+						       "<a href=\"https://saweria.co/Kurohiko\">Saweria</a> · "
+						       "<a href=\"https://kurohikotopup.com\">kurohikotopup.com</a>")),
+			   box);
 	support->setOpenExternalLinks(true);
 	support->setWordWrap(true);
 
@@ -216,11 +219,13 @@ QWidget *aboutSection(QWidget *parent)
 				status->setText(T("Update.Failed"));
 				return;
 			}
-			const QVersionNumber latest = QVersionNumber::fromString(tag.startsWith('v') ? tag.mid(1) : tag);
+			const QVersionNumber latest =
+				QVersionNumber::fromString(tag.startsWith('v') ? tag.mid(1) : tag);
 			const QVersionNumber mine = QVersionNumber::fromString(QString::fromUtf8(PLUGIN_VERSION));
 			if (latest > mine)
 				status->setText(T("Update.Available")
-							.arg(latest.toString(), release["html_url"].toString().toHtmlEscaped()));
+							.arg(latest.toString(),
+							     release["html_url"].toString().toHtmlEscaped()));
 			else
 				status->setText(T("Update.Latest"));
 		});
@@ -262,7 +267,8 @@ QWidget *emergencySection(QWidget *parent)
 		Kuro::get()->settingsEdited();
 	};
 	// A combo box whose items carry the stored value.
-	auto choice = [box, set](const char *key, const QString &now, const QList<QPair<const char *, QString>> &items) {
+	auto choice = [box, set](const char *key, const QString &now,
+				 const QList<QPair<const char *, QString>> &items) {
 		auto *combo = new QComboBox(box);
 		for (const auto &item : items)
 			combo->addItem(T(item.first), item.second);
@@ -303,12 +309,15 @@ QWidget *emergencySection(QWidget *parent)
 				  {"Settings.LookTape", "tape"},
 				  {"Settings.EmergencyDark", "dark"},
 				  {"Settings.EmergencyFile", "file"}});
-	QHBoxLayout *lookFile = fileRow("file", "Image/Video (*.webm *.mp4 *.mov *.mkv *.png *.jpg *.jpeg *.gif)", look);
+	QHBoxLayout *lookFile =
+		fileRow("file", "Image/Video (*.webm *.mp4 *.mov *.mkv *.png *.jpg *.jpeg *.gif)", look);
 
-	QComboBox *lang = choice("lang", current["lang"].toString("id"), {{"Settings.LangId", "id"}, {"Settings.LangEn", "en"}});
+	QComboBox *lang =
+		choice("lang", current["lang"].toString("id"), {{"Settings.LangId", "id"}, {"Settings.LangEn", "en"}});
 
-	QComboBox *music = choice("music", current["music"].toString("lofi"),
-				  {{"Settings.MusicLofi", "lofi"}, {"Settings.MusicNone", "none"}, {"Settings.MusicFile", "file"}});
+	QComboBox *music = choice(
+		"music", current["music"].toString("lofi"),
+		{{"Settings.MusicLofi", "lofi"}, {"Settings.MusicNone", "none"}, {"Settings.MusicFile", "file"}});
 	QHBoxLayout *musicFile = fileRow("musicFile", "Audio (*.mp3 *.ogg *.opus *.wav *.flac *.m4a)", music);
 
 	auto *volume = new QSlider(Qt::Horizontal, box);
@@ -316,12 +325,14 @@ QWidget *emergencySection(QWidget *parent)
 	volume->setValue(current["volume"].toInt(60));
 	auto *volumeText = new QLabel(QString::number(volume->value()) + "%", box);
 	volumeText->setMinimumWidth(36);
-	QObject::connect(volume, &QSlider::valueChanged, box, [volumeText](int value) { volumeText->setText(QString::number(value) + "%"); });
+	QObject::connect(volume, &QSlider::valueChanged, box,
+			 [volumeText](int value) { volumeText->setText(QString::number(value) + "%"); });
 	// Saved on release: every step of a drag would rebuild nothing but still write the config.
 	QObject::connect(volume, &QSlider::sliderReleased, box, [volume, set] { set("volume", volume->value()); });
 	QObject::connect(volume, &QSlider::actionTriggered, box, [volume, set](int action) {
 		if (action != QAbstractSlider::SliderMove)
-			QMetaObject::invokeMethod(volume, [volume, set] { set("volume", volume->value()); }, Qt::QueuedConnection);
+			QMetaObject::invokeMethod(
+				volume, [volume, set] { set("volume", volume->value()); }, Qt::QueuedConnection);
 	});
 	auto *volumeRow = new QHBoxLayout;
 	volumeRow->addWidget(volume, 1);

@@ -33,7 +33,6 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QToolButton>
 #include <QVBoxLayout>
 
-
 namespace {
 
 // ---------------------------------------------------------------- bar
@@ -49,7 +48,8 @@ public:
 		emergency = new QToolButton(this);
 		emergency->setObjectName("emergency");
 		emergency->setCheckable(true);
-		emergency->setStyleSheet("QToolButton:checked { background: #c62f2f; border: none; border-radius: 5px; }");
+		emergency->setStyleSheet(
+			"QToolButton:checked { background: #c62f2f; border: none; border-radius: 5px; }");
 		refresh = new QToolButton(this);
 		refresh->setToolTip(T("Bar.Refresh"));
 		back = new QToolButton(this);
@@ -80,9 +80,11 @@ public:
 			connect(button, &QToolButton::clicked, kuro, [slot] { Kuro::get()->restoreLayout(slot); });
 			connect(button, &QToolButton::customContextMenuRequested, this, [this, slot] {
 				QMenu menu(this);
-				menu.addAction(T("Layout.Save").arg(slot), this, [slot] { Kuro::get()->saveLayout(slot); });
-				menu.addAction(T("Layout.Clear"), this, [slot] { Kuro::get()->clearLayout(slot); })
-					->setEnabled(Kuro::get()->hasLayout(slot));
+				menu.addAction(T("Layout.Save").arg(slot), this,
+					       [slot] { Kuro::get()->saveLayout(slot); });
+				menu.addAction(T("Layout.Clear"), this, [slot] {
+					    Kuro::get()->clearLayout(slot);
+				    })->setEnabled(Kuro::get()->hasLayout(slot));
 				menu.exec(QCursor::pos());
 			});
 			layout->addWidget(button);
@@ -114,7 +116,8 @@ private:
 		Kuro *kuro = Kuro::get();
 		kuro->style(this);
 		const bool on = kuro->emergencyOn();
-		const QColor text = kuro->kuroTheme() ? QColor(0xe6, 0xe8, 0xec) : palette().color(QPalette::ButtonText);
+		const QColor text = kuro->kuroTheme() ? QColor(0xe6, 0xe8, 0xec)
+						      : palette().color(QPalette::ButtonText);
 		emergency->setChecked(on);
 		emergency->setIcon(glyph("stop", on ? QColor(Qt::white) : QColor(0xe0, 0x56, 0x4f), 20));
 		emergency->setToolTip(on ? T("Bar.EmergencyOn") : T("Bar.Emergency"));
@@ -127,9 +130,11 @@ private:
 		for (int i = 0; i < layoutButtons.size(); i++) {
 			const bool saved = kuro->hasLayout(i + 1);
 			layoutButtons[i]->setEnabled(true);
-			layoutButtons[i]->setToolTip(saved ? T("Layout.Restore").arg(i + 1) : T("Layout.Empty").arg(i + 1));
+			layoutButtons[i]->setToolTip(saved ? T("Layout.Restore").arg(i + 1)
+							   : T("Layout.Empty").arg(i + 1));
 			QPalette palette = layoutButtons[i]->palette();
-			palette.setColor(QPalette::ButtonText, saved ? text : QColor(text.red(), text.green(), text.blue(), 110));
+			palette.setColor(QPalette::ButtonText,
+					 saved ? text : QColor(text.red(), text.green(), text.blue(), 110));
 			layoutButtons[i]->setPalette(palette);
 			// The Kuro stylesheet sets the text color, so the palette above
 			// only counts in the OBS theme; the stylesheet dims via this property.
@@ -161,18 +166,21 @@ public:
 		tabs->tabBar()->setContextMenuPolicy(Qt::CustomContextMenu);
 		// Tabs keep the OBS theme's own look, like the tabs of stacked docks.
 		// Same tab sizing as the Kuro Scenes dock: snug tabs, not min-width 50px.
-		tabs->tabBar()->setStyleSheet("QTabBar::tab { min-width: 0; padding-left: 14px; padding-right: 14px; }");
+		tabs->tabBar()->setStyleSheet(
+			"QTabBar::tab { min-width: 0; padding-left: 14px; padding-right: 14px; }");
 		// "+" is a real (theme-styled) square button, as tall as a tab.
 		auto *add = new QToolButton(this);
 		add->setObjectName("tabAdd");
-		add->setIcon(glyph("plus", kuro->kuroTheme() ? QColor(0x8a, 0x90, 0xa0) : palette().color(QPalette::ButtonText), 14));
+		add->setIcon(glyph("plus",
+				   kuro->kuroTheme() ? QColor(0x8a, 0x90, 0xa0) : palette().color(QPalette::ButtonText),
+				   14));
 		add->setToolTip(T("Notes.New"));
 
 		auto *layout = new QVBoxLayout(this);
 		layout->setContentsMargins(6, 6, 6, 6);
 		layout->addWidget(tabs);
 
-		for (const QJsonValue &value : kuro->cfg["notes"].toArray()) {
+		for (const QJsonValue value : kuro->cfg["notes"].toArray()) {
 			const QJsonObject note = value.toObject();
 			addTab(note["name"].toString(), note["text"].toString());
 		}
@@ -196,9 +204,8 @@ public:
 			placeAdd();
 		});
 		// Right-click and double-click both open the tab's menu.
-		connect(tabs->tabBar(), &QTabBar::customContextMenuRequested, this, [this](const QPoint &pos) {
-			showTabMenu(tabs->tabBar()->tabAt(pos));
-		});
+		connect(tabs->tabBar(), &QTabBar::customContextMenuRequested, this,
+			[this](const QPoint &pos) { showTabMenu(tabs->tabBar()->tabAt(pos)); });
 		connect(tabs->tabBar(), &QTabBar::tabBarDoubleClicked, this, [this](int index) { showTabMenu(index); });
 		connect(kuro, &Kuro::settingsChanged, this, [this] { Kuro::get()->style(this); });
 	}
@@ -206,8 +213,8 @@ public:
 protected:
 	bool eventFilter(QObject *watched, QEvent *event) override
 	{
-		if (watched == tabs->tabBar() && (event->type() == QEvent::Resize || event->type() == QEvent::Move ||
-						  event->type() == QEvent::Show))
+		if (watched == tabs->tabBar() &&
+		    (event->type() == QEvent::Resize || event->type() == QEvent::Move || event->type() == QEvent::Show))
 			placeAdd();
 		return QWidget::eventFilter(watched, event);
 	}
@@ -235,7 +242,8 @@ private:
 		menu.addAction(T("Notes.Rename"), this, [this, page] {
 			bool ok = false;
 			const QString name = QInputDialog::getText(this, T("Notes.Rename"), T("Notes.Name"),
-								   QLineEdit::Normal, tabs->tabText(tabs->indexOf(page)), &ok)
+								   QLineEdit::Normal,
+								   tabs->tabText(tabs->indexOf(page)), &ok)
 						     .trimmed();
 			const int at = tabs->indexOf(page);
 			if (ok && !name.isEmpty() && at >= 0) {
@@ -297,4 +305,3 @@ QWidget *makeNotesDock(QWidget *parent)
 {
 	return new NotesDock(parent);
 }
-

@@ -129,8 +129,9 @@ static QIcon drawGlyph(const QString &name, const QColor &color, int size)
 		p.drawEllipse(QPointF(7, 7), 4.5, 4.5);
 		p.drawLine(QPointF(10.5, 10.5), QPointF(14, 14));
 	} else if (name == "stop") { // octagon with an exclamation mark
-		p.drawPolygon(QPolygonF({QPointF(5.5, 1.7), QPointF(10.5, 1.7), QPointF(14.3, 5.5), QPointF(14.3, 10.5),
-					 QPointF(10.5, 14.3), QPointF(5.5, 14.3), QPointF(1.7, 10.5), QPointF(1.7, 5.5)}));
+		p.drawPolygon(
+			QPolygonF({QPointF(5.5, 1.7), QPointF(10.5, 1.7), QPointF(14.3, 5.5), QPointF(14.3, 10.5),
+				   QPointF(10.5, 14.3), QPointF(5.5, 14.3), QPointF(1.7, 10.5), QPointF(1.7, 5.5)}));
 		p.drawLine(QPointF(8, 5), QPointF(8, 8.7));
 		p.drawPoint(QPointF(8, 11.1));
 	} else if (name == "sync") { // two arrows chasing each other round a circle
@@ -240,7 +241,8 @@ Kuro::Kuro(QWidget *mainWindow) : QObject(mainWindow), window(mainWindow)
 	obs_frontend_add_save_callback(onSave, this);
 	renameSignal.Connect(obs_get_signal_handler(), "source_rename", onRename, this);
 	obs_frontend_add_tools_menu_item(
-		obs_module_text("Settings.Menu"), [](void *) { showSettingsDialog(Kuro::get()->mainWindow()); }, nullptr);
+		obs_module_text("Settings.Menu"), [](void *) { showSettingsDialog(Kuro::get()->mainWindow()); },
+		nullptr);
 
 	// Hotkey callbacks arrive on OBS's hotkey thread.
 	hotkey = obs_hotkey_register_frontend(
@@ -248,7 +250,8 @@ Kuro::Kuro(QWidget *mainWindow) : QObject(mainWindow), window(mainWindow)
 		[](void *self, obs_hotkey_id, obs_hotkey_t *, bool pressed) {
 			auto *kuro = static_cast<Kuro *>(self);
 			if (pressed)
-				QMetaObject::invokeMethod(kuro, [kuro] { kuro->toggleEmergency(); }, Qt::QueuedConnection);
+				QMetaObject::invokeMethod(
+					kuro, [kuro] { kuro->toggleEmergency(); }, Qt::QueuedConnection);
 		},
 		this);
 	const QByteArray saved = cfg["hotkey"].toString().toUtf8();
@@ -395,9 +398,11 @@ OBSSourceAutoRelease Kuro::emergencyScene()
 	const QJsonObject settings = cfg["emergency"].toObject();
 	const QString lang = settings["lang"].toString("id") == "en" ? "en" : "id";
 	const QString mode = emergencyMode();
-	const QString file = mode == "file" ? settings["file"].toString()
-			     : mode == "dark" ? QString()
-					      : moduleFile(QStringLiteral("emergency/%1-%2.webm").arg(mode, lang).toUtf8().constData());
+	const QString file =
+		mode == "file" ? settings["file"].toString()
+		: mode == "dark"
+			? QString()
+			: moduleFile(QStringLiteral("emergency/%1-%2.webm").arg(mode, lang).toUtf8().constData());
 
 	OBSDataAutoRelease data = obs_data_create();
 	const char *type = "color_source";
@@ -428,7 +433,7 @@ OBSSourceAutoRelease Kuro::emergencyScene()
 
 	// Music on top, looping, from the start each time.
 	const QString musicMode = settings["music"].toString("lofi");
-	const QString music = musicMode == "file" ? settings["musicFile"].toString()
+	const QString music = musicMode == "file"   ? settings["musicFile"].toString()
 			      : musicMode == "lofi" ? moduleFile("emergency/lofi.ogg")
 						    : QString();
 	if (!music.isEmpty() && QFileInfo::exists(music)) {
@@ -439,7 +444,7 @@ OBSSourceAutoRelease Kuro::emergencyScene()
 		obs_data_set_bool(audio, "restart_on_activate", true);
 		obs_data_set_bool(audio, "close_when_inactive", true);
 		OBSSourceAutoRelease player = obs_source_create(obs_get_latest_input_type_id("ffmpeg_source"),
-								 EmergencyMusicName, audio, nullptr);
+								EmergencyMusicName, audio, nullptr);
 		const double volume = std::clamp(settings["volume"].toInt(60), 0, 100) / 100.0;
 		obs_source_set_volume(player, (float)(volume * volume)); // squared: the slider feels even
 		obs_scene_add(scene, player);
@@ -585,10 +590,9 @@ void Kuro::saveLayout(int slot)
 			open.append(dock->objectName());
 	}
 	QJsonObject layouts = cfg["layouts"].toObject();
-	layouts[QString::number(slot)] = QJsonObject{
-		{"geometry", QString::fromLatin1(main->saveGeometry().toBase64())},
-		{"state", QString::fromLatin1(main->saveState().toBase64())},
-		{"open", QJsonArray::fromStringList(open)}};
+	layouts[QString::number(slot)] = QJsonObject{{"geometry", QString::fromLatin1(main->saveGeometry().toBase64())},
+						     {"state", QString::fromLatin1(main->saveState().toBase64())},
+						     {"open", QJsonArray::fromStringList(open)}};
 	cfg["layouts"] = layouts;
 	saveCfg();
 	emit layoutsChanged();
@@ -768,8 +772,9 @@ void Kuro::onSave(obs_data_t *data, bool saving, void *self)
 			QJsonArray scenes;
 			for (const QJsonValue &scene : old["scenes"].toArray())
 				scenes.append(scene["uuid"].toString());
-			groups.append(QJsonObject{
-				{"name", old["name"]}, {"collapsed", old["collapsed"]}, {"scenes", scenes}});
+			groups.append(QJsonObject{{"name", old["name"]},
+						  {"collapsed", old["collapsed"]},
+						  {"scenes", scenes}});
 		}
 		kuro->col.remove("groups");
 		kuro->setDock(AllDockId, QJsonObject{{"groups", groups}});
@@ -862,8 +867,8 @@ bool Kuro::eventFilter(QObject *watched, QEvent *event)
 		if (name.startsWith(TabDockPrefix) && tabDocks.contains(tabId))
 			// Later: merging removes this very dock, which must not happen
 			// inside its own close event.
-			QMetaObject::invokeMethod(this, [this, tabId] { setTabDetached(tabId, false); },
-						  Qt::QueuedConnection);
+			QMetaObject::invokeMethod(
+				this, [this, tabId] { setTabDetached(tabId, false); }, Qt::QueuedConnection);
 	}
 	return QObject::eventFilter(watched, event);
 }
