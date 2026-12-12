@@ -17,6 +17,7 @@
 !README.md
 !README.id.md
 !/assets
+!/installer
 
 # Exclude lock files
 *.lock.json
