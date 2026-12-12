@@ -182,6 +182,8 @@ QWidget *aboutSection(QWidget *parent)
 
 	auto *support = new QLabel(T("Settings.Support").arg(QStringLiteral(
 					   "<a href=\"https://kurohiko.id\">kurohiko.id</a> · "
+					   "<a href=\"https://ko-fi.com/kurohikoid\">Ko-fi</a> · "
+					   "<a href=\"https://saweria.co/Kurohiko\">Saweria</a> · "
 					   "<a href=\"https://kurohikotopup.com\">kurohikotopup.com</a>")),
 				   box);
 	support->setOpenExternalLinks(true);
