@@ -27,6 +27,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QMenu>
 #include <QPainter>
 #include <QPlainTextEdit>
+#include <QStyle>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QToolButton>
@@ -130,6 +131,13 @@ private:
 			QPalette palette = layoutButtons[i]->palette();
 			palette.setColor(QPalette::ButtonText, saved ? text : QColor(text.red(), text.green(), text.blue(), 110));
 			layoutButtons[i]->setPalette(palette);
+			// The Kuro stylesheet sets the text color, so the palette above
+			// only counts in the OBS theme; the stylesheet dims via this property.
+			if (layoutButtons[i]->property("empty").toBool() != !saved) {
+				layoutButtons[i]->setProperty("empty", !saved);
+				layoutButtons[i]->style()->unpolish(layoutButtons[i]);
+				layoutButtons[i]->style()->polish(layoutButtons[i]);
+			}
 		}
 	}
 
@@ -157,7 +165,7 @@ public:
 		// "+" is a real (theme-styled) square button, as tall as a tab.
 		auto *add = new QToolButton(this);
 		add->setObjectName("tabAdd");
-		add->setIcon(glyph("plus", palette().color(QPalette::ButtonText), 16));
+		add->setIcon(glyph("plus", kuro->kuroTheme() ? QColor(0x8a, 0x90, 0xa0) : palette().color(QPalette::ButtonText), 14));
 		add->setToolTip(T("Notes.New"));
 
 		auto *layout = new QVBoxLayout(this);

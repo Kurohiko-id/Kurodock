@@ -28,6 +28,7 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QEvent>
 #include <QFile>
 #include <QFileInfo>
+#include <QFontDatabase>
 #include <QHash>
 #include <QJsonDocument>
 #include <QMainWindow>
@@ -50,15 +51,22 @@ constexpr const char *EmergencyMusicName = "Kuro Emergency Music";
 
 // Applied to our dock widgets only, never to the rest of OBS.
 constexpr const char *KuroQss = R"(
-#kuroRoot { background: #272a33; color: #e6e8ec; }
+#kuroRoot { background: #1b1d24; color: #e6e8ec; }
+#kuroRoot, #kuroRoot * { font-family: "Inter", "Segoe UI"; }
+#kuroRoot QTabBar { background: transparent; }
+#kuroRoot QTabBar::tab { background: transparent; color: #8a90a0; border: none; border-radius: 6px; padding: 6px 12px; margin: 0 4px 2px 0; min-width: 0; }
+#kuroRoot QTabBar::tab:selected { background: #2c303b; color: #e6e8ec; }
+#kuroRoot QTabBar::tab:hover:!selected { background: #23262f; color: #e6e8ec; }
+#kuroRoot QTabWidget::pane { border: none; }
 #kuroRoot QLabel, #kuroRoot QCheckBox { color: #e6e8ec; }
 #kuroRoot QLabel#muted { color: #a3a9b8; }
-#kuroRoot QLineEdit { background: #15171c; color: #e6e8ec; border: 1px solid #3a3e4a; border-radius: 4px; padding: 0 6px; min-height: 30px; }
+#kuroRoot QLineEdit { background: #13151a; color: #e6e8ec; border: 1px solid #2f3340; border-radius: 6px; padding: 0 6px; min-height: 30px; }
 #kuroRoot QLineEdit:focus { border-color: #7da2ff; }
 #kuroRoot QToolButton#dockSettings { background: transparent; padding: 0; border-radius: 4px; }
 #kuroRoot QToolButton#dockSettings:hover { background: #3a3e4a; }
-#kuroRoot QToolButton#tabAdd { padding: 0; }
-#kuroRoot QTreeWidget, #kuroRoot QListWidget { background: #272a33; color: #e6e8ec; border: none; outline: 0; }
+#kuroRoot QToolButton#tabAdd { background: transparent; padding: 0; border-radius: 6px; }
+#kuroRoot QToolButton#tabAdd:hover { background: #23262f; }
+#kuroRoot QTreeWidget, #kuroRoot QListWidget { background: #1b1d24; color: #e6e8ec; border: none; outline: 0; }
 #kuroRoot QTreeView::item { border: none; }
 #kuroRoot QScrollBar:vertical { background: transparent; width: 8px; margin: 0; }
 #kuroRoot QScrollBar::handle:vertical { background: #474c5a; border-radius: 4px; min-height: 24px; }
@@ -69,9 +77,11 @@ constexpr const char *KuroQss = R"(
 #kuroRoot QListWidget::item { padding: 6px; border-radius: 4px; }
 #kuroRoot QListWidget::item:selected { background: #2f3b5c; color: #e6e8ec; }
 #kuroRoot QPlainTextEdit { background: #15171c; color: #e6e8ec; border: 1px solid #3a3e4a; border-radius: 4px; padding: 6px; }
-#kuroRoot QPushButton, #kuroRoot QToolButton { background: #3a3e4a; color: #e6e8ec; border: none; border-radius: 5px; padding: 7px 14px; }
-#kuroRoot QPushButton:hover, #kuroRoot QToolButton:hover { background: #474c5a; }
-#kuroRoot QToolButton#barBtn { padding: 0; }
+#kuroRoot QPushButton, #kuroRoot QToolButton { background: #2c303b; color: #e6e8ec; border: none; border-radius: 6px; padding: 7px 14px; }
+#kuroRoot QPushButton:hover, #kuroRoot QToolButton:hover { background: #373b48; }
+#kuroRoot QPushButton:pressed, #kuroRoot QToolButton:pressed { background: #23262f; }
+#kuroRoot QToolButton#barBtn { padding: 0; font-weight: 600; }
+#kuroRoot QToolButton#barBtn[empty="true"] { color: #5d6372; }
 #kuroRoot QComboBox { background: #15171c; color: #e6e8ec; border: 1px solid #3a3e4a; border-radius: 4px; padding: 4px 8px; }
 #kuroRoot QComboBox QAbstractItemView { background: #1b1d23; color: #e6e8ec; selection-background-color: #2f3b5c; }
 #kuroRoot QPushButton#emergency { background: transparent; border: 2px solid #e0564f; color: #ffb4ae; font-weight: bold; }
@@ -207,6 +217,10 @@ QString Kuro::configDir()
 Kuro::Kuro(QWidget *mainWindow) : QObject(mainWindow), window(mainWindow)
 {
 	instance = this; // the docks created below already call Kuro::get()
+
+	// Inter (OFL) for the Kuro theme; only the Kuro stylesheet asks for it.
+	for (const char *font : {"fonts/Inter-Regular.ttf", "fonts/Inter-SemiBold.ttf"})
+		QFontDatabase::addApplicationFont(moduleFile(font));
 
 	QFile file(configDir() + "config.json");
 	if (file.open(QIODevice::ReadOnly))
