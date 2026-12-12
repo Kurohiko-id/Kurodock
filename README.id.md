@@ -39,10 +39,12 @@ Dua tampilan: tema Kuro, atau mengikuti tema OBS kamu. Tersedia dalam bahasa Ing
 
 ## Instalasi (Windows)
 
-1. Tutup OBS.
-2. Unduh `kurodock-<versi>-windows-x64.zip` dari [Releases](https://github.com/Kurohiko-id/Kurodock/releases/latest).
-3. Ekstrak ke folder OBS (yang berisi `bin`, `data` dan `obs-plugins`).
-4. Buka OBS, lalu tampilkan Kuro Scenes, Kuro Bar dan Kuro Notes dari menu **Docks**.
+1. Unduh `KuroDock-Setup-<versi>.exe` dari [Releases](https://github.com/Kurohiko-id/Kurodock/releases/latest) lalu jalankan. Installer otomatis menemukan folder OBS; untuk OBS portable, pilih foldernya lewat **Browse**.
+2. Buka OBS, lalu tampilkan Kuro Scenes, Kuro Bar dan Kuro Notes dari menu **Docks**.
+
+Windows mungkin menampilkan "Windows protected your PC" karena installer belum ditandatangani (code signing). Klik **More info**, lalu **Run anyway**.
+
+Tidak mau pakai installer? Unduh `kurodock-<versi>-windows-x64.zip`, tutup OBS, lalu ekstrak ke folder OBS (yang berisi `bin`, `data` dan `obs-plugins`). Versi installer bisa dihapus lewat Windows Settings > Apps.
 
 Pengaturan: klik kanan dock Kuro mana saja lalu pilih **Pengaturan Kuro…**. Di pengaturan juga ada cek update.
 

@@ -39,10 +39,12 @@ Two looks: the Kuro theme, or the look of your OBS theme. Available in English a
 
 ## Install (Windows)
 
-1. Close OBS.
-2. Download `kurodock-<version>-windows-x64.zip` from [Releases](https://github.com/Kurohiko-id/Kurodock/releases/latest).
-3. Extract it into your OBS folder (the one that holds `bin`, `data` and `obs-plugins`).
-4. Start OBS and open Kuro Scenes, Kuro Bar and Kuro Notes from the **Docks** menu.
+1. Download `KuroDock-Setup-<version>.exe` from [Releases](https://github.com/Kurohiko-id/Kurodock/releases/latest) and run it. It finds your OBS folder; for a portable OBS, pick its folder with **Browse**.
+2. Start OBS and open Kuro Scenes, Kuro Bar and Kuro Notes from the **Docks** menu.
+
+Windows may show "Windows protected your PC" because the installer is not code-signed. Click **More info**, then **Run anyway**.
+
+Prefer no installer? Download `kurodock-<version>-windows-x64.zip` instead, close OBS, and extract it into your OBS folder (the one that holds `bin`, `data` and `obs-plugins`). Uninstall the installer version from Windows Settings > Apps.
 
 Settings: right-click any Kuro dock and choose **Kuro settings…**. The settings also check for updates.
 
