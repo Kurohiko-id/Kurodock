@@ -29,6 +29,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPainter>
+#include <QScopeGuard>
+#include <QScrollBar>
 #include <QSet>
 #include <QMouseEvent>
 #include <QSignalBlocker>
@@ -593,6 +595,8 @@ private:
 	QAction *searchIcon = nullptr;
 	SceneTree *tree;
 	QElapsedTimer lastDoubleClick;
+	QTimer rebuildTimer; // one rebuild for a burst of scenesChanged
+	QTimer searchTimer;  // filter once typing pauses
 };
 
 SceneDock::SceneDock(const QString &dockId, bool allScenes, QWidget *parent)
@@ -654,8 +658,15 @@ SceneDock::SceneDock(const QString &dockId, bool allScenes, QWidget *parent)
 	layout->addWidget(search);
 	layout->addWidget(tree);
 
-	connect(search, &QLineEdit::textChanged, this, [this] { applyFilter(); });
+	searchTimer.setSingleShot(true);
+	searchTimer.setInterval(150);
+	connect(&searchTimer, &QTimer::timeout, this, &SceneDock::applyFilter);
+	connect(search, &QLineEdit::textChanged, this, [this] { searchTimer.start(); });
 	connect(search, &QLineEdit::returnPressed, this, [this] {
+		if (searchTimer.isActive()) { // Enter right after typing: filter now
+			searchTimer.stop();
+			applyFilter();
+		}
 		for (QTreeWidgetItemIterator it(tree, QTreeWidgetItemIterator::NotHidden); *it; ++it) {
 			if (!isScene(*it))
 				continue;
@@ -686,7 +697,12 @@ SceneDock::SceneDock(const QString &dockId, bool allScenes, QWidget *parent)
 	connect(tree, &QTreeWidget::itemCollapsed, this, remember);
 	connect(tree, &QTreeWidget::customContextMenuRequested, this, &SceneDock::showMenu);
 
-	connect(kuro, &Kuro::scenesChanged, this, &SceneDock::rebuild);
+	// One OBS action can emit scenesChanged several times in a row (save,
+	// scene list, rename): rebuild once, after the burst.
+	rebuildTimer.setSingleShot(true);
+	rebuildTimer.setInterval(0);
+	connect(&rebuildTimer, &QTimer::timeout, this, &SceneDock::rebuild);
+	connect(kuro, &Kuro::scenesChanged, this, [this] { rebuildTimer.start(); });
 	connect(kuro, &Kuro::marksChanged, this, &SceneDock::updateMarks);
 	connect(kuro, &Kuro::settingsChanged, this, &SceneDock::restyle);
 
@@ -817,7 +833,18 @@ void SceneDock::showTabMenu(int index)
 
 void SceneDock::rebuild()
 {
+	rebuildTimer.stop(); // a direct rebuild covers a pending one
 	syncTabs();
+	// Rebuilt without painting in between, and back at the same scroll spot.
+	QSignalBlocker blocker(tree);
+	const int scroll = tree->verticalScrollBar()->value();
+	tree->setUpdatesEnabled(false);
+	const auto done = qScopeGuard([this, scroll] {
+		applyFilter();
+		updateMarks();
+		tree->verticalScrollBar()->setValue(scroll);
+		tree->setUpdatesEnabled(true);
+	});
 	Kuro *kuro = Kuro::get();
 	const QJsonArray layout = tabView() ? tabLayout(tab()) : layoutOf(kuro->dock(id));
 	const bool k = kuro->kuroTheme();
@@ -837,7 +864,6 @@ void SceneDock::rebuild()
 	}
 	obs_frontend_source_list_free(&list);
 
-	QSignalBlocker blocker(tree);
 	tree->clear();
 	const QStringList favorites = toStringList(kuro->col["favorites"]);
 
@@ -871,8 +897,6 @@ void SceneDock::rebuild()
 			addScene(uuid, nullptr);
 		if (shown.isEmpty())
 			addHint("Tab.NoFavorites");
-		applyFilter();
-		updateMarks();
 		return;
 	}
 
@@ -893,9 +917,6 @@ void SceneDock::rebuild()
 	} else if (tree->topLevelItemCount() == 0) {
 		addHint("Tab.Empty");
 	}
-
-	applyFilter();
-	updateMarks();
 }
 
 void SceneDock::applyFilter()
@@ -972,13 +993,15 @@ void SceneDock::updateMarks()
 		const bool isProgram = uuid == programUuid;
 		const bool isPreview = studio && uuid == previewUuid;
 
-		QFont font = item->font(0);
-		font.setBold(isProgram);
-		item->setFont(0, font);
+		// Only touch rows whose state changes: each set repaints the row.
 		// Outside studio mode the selection already marks Program.
-		item->setData(0, TagRole, !studio ? 0 : isProgram ? 1 : isPreview ? 2 : 0);
+		const int tag = !studio ? 0 : isProgram ? 1 : isPreview ? 2 : 0;
+		if (item->data(0, TagRole).toInt() != tag)
+			item->setData(0, TagRole, tag);
 		// The highlighted row is the scene a click last targeted.
-		item->setSelected(studio ? isPreview : isProgram);
+		const bool select = studio ? isPreview : isProgram;
+		if (item->isSelected() != select)
+			item->setSelected(select);
 	}
 }
 
