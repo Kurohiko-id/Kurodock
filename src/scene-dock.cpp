@@ -570,7 +570,8 @@ private:
 	void showSourceMenu(const QString &sourceUuid, const QStringList &sceneUuids);
 	QTreeWidgetItem *makeGroup(const QString &name, bool collapsed, int at);
 	void moveScene(QTreeWidgetItem *item, QTreeWidgetItem *group);
-	QString askName(const QString &title, const QString &initial = {});
+	QString askName(const QString &title, const QString &initial = {}, const QString &label = {});
+	void addScene();
 	void syncTabs();
 	void showTabMenu(int index);
 	// Index as in the main tab bar: 0 All, 1 Favorites, 2+ user tabs. A
@@ -1193,6 +1194,7 @@ void SceneDock::showMenu(const QPoint &pos)
 			if (!all)
 				menu.addAction(T("Tab.Merge"), this,
 					       [this] { Kuro::get()->setTabDetached(tabId, false); });
+			menu.addAction(T("NewScene"), this, [this] { addScene(); });
 			menu.addAction(T("Settings.Open"), this, [this] { showSettingsDialog(this); });
 			menu.exec(tree->viewport()->mapToGlobal(pos));
 			return;
@@ -1282,6 +1284,7 @@ void SceneDock::showMenu(const QPoint &pos)
 		menu.addSeparator();
 	}
 
+	menu.addAction(T("NewScene"), this, [this] { addScene(); });
 	if (!favoritesView()) {
 		menu.addAction(T("NewGroup"), this, [this] {
 			const QString name = askName(T("NewGroup"));
@@ -1298,12 +1301,37 @@ void SceneDock::showMenu(const QPoint &pos)
 	menu.exec(tree->viewport()->mapToGlobal(pos));
 }
 
-QString SceneDock::askName(const QString &title, const QString &initial)
+QString SceneDock::askName(const QString &title, const QString &initial, const QString &label)
 {
 	bool ok = false;
-	const QString name =
-		QInputDialog::getText(this, title, T("GroupName"), QLineEdit::Normal, initial, &ok).trimmed();
+	const QString name = QInputDialog::getText(this, title, label.isEmpty() ? T("GroupName") : label,
+						   QLineEdit::Normal, initial, &ok)
+				     .trimmed();
 	return ok ? name : QString();
+}
+
+// Creates an OBS scene. Made from Favorites or a user tab, it lands there too.
+// The program scene stays as it is: this may run mid-stream.
+void SceneDock::addScene()
+{
+	QString name;
+	for (int n = 1;; n++) {
+		name = T("NewScene.Default").arg(n);
+		OBSSourceAutoRelease taken = obs_get_source_by_name(name.toUtf8().constData());
+		if (!taken)
+			break;
+	}
+	name = askName(T("NewScene.Title"), name, T("NewScene.Name"));
+	if (name.isEmpty())
+		return;
+	if (OBSSourceAutoRelease taken = obs_get_source_by_name(name.toUtf8().constData())) {
+		QMessageBox::warning(this, T("NewScene.Title"), T("NewScene.Taken").arg(name));
+		return;
+	}
+	const int target = tab(); // before OBS adds the scene and the dock rebuilds
+	OBSSceneAutoRelease scene = obs_scene_create(name.toUtf8().constData());
+	if (scene && target >= 1)
+		toggleInTab(target, uuidOf(obs_scene_get_source(scene)));
 }
 
 } // namespace
