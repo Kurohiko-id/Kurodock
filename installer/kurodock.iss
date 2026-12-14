@@ -103,11 +103,28 @@ begin
       'Install here anyway?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES;
 end;
 
-{ The plugin DLL is locked while OBS runs. }
+{ Major version of obs64.exe in Dir, or 0 if it cannot be read. }
+function ObsMajor(const Dir: String): Integer;
+var
+  MS, LS: Cardinal;
+begin
+  Result := 0;
+  if GetVersionNumbers(AddBackslash(Dir) + 'bin\64bit\obs64.exe', MS, LS) then
+    Result := MS shr 16;
+end;
+
+{ The plugin DLL is locked while OBS runs. It also needs OBS 31 or newer:
+  older OBS refuses to load it. }
 function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Major: Integer;
 begin
   Result := '';
-  if not WaitForObs(WizardDirValue, WizardSilent) then
+  Major := ObsMajor(WizardDirValue);
+  if (Major > 0) and (Major < 31) then
+    Result := 'Kuro Dock needs OBS Studio 31 or newer. This OBS is version ' + IntToStr(Major) + '.' + #13#10 +
+      'Update OBS from obsproject.com, then run Setup again.'
+  else if not WaitForObs(WizardDirValue, WizardSilent) then
     Result := 'OBS Studio is still running. Close it and run Setup again.';
 end;
 
