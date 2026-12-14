@@ -28,6 +28,7 @@ I'm Kurohiko. My scene collection kept growing, and the OBS scene list turned in
 - Right-click a source in the results to jump to a scene that uses it, or show/hide it per scene.
 - ★ Favorites, and your own tabs with groups. A tab can be detached into its own dock and merged back.
 - Scene colors as a bar on the left, drag and drop, delete scenes from the All tab (with a confirmation).
+- Right-click to add a new scene. Added from ★ or one of your tabs, it lands there too.
 
 **Kuro Bar**
 - **Emergency**: switches Program to a calm, looping "be right back" screen with music, and can mute every other audio source. Leaving the scene or pressing it again restores everything.
@@ -40,6 +41,8 @@ I'm Kurohiko. My scene collection kept growing, and the OBS scene list turned in
 Two looks: the Kuro theme, or the look of your OBS theme. Available in English and Bahasa Indonesia.
 
 ## Install (Windows)
+
+Requires OBS Studio 31 or newer, 64-bit.
 
 1. Download `KuroDock-Setup-<version>.exe` from [Releases](https://github.com/Kurohiko-id/Kurodock/releases/latest) and run it. It finds your OBS folder; for a portable OBS, pick its folder with **Browse**.
 2. Start OBS and open Kuro Scenes, Kuro Bar and Kuro Notes from the **Docks** menu.

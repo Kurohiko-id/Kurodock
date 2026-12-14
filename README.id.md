@@ -28,6 +28,7 @@ Aku Kurohiko. Scene collection-ku makin lama makin banyak, dan daftar scene OBS 
 - Klik kanan source di hasil pencarian untuk pindah ke scene yang memakainya, atau tampilkan/sembunyikan per scene.
 - ★ Favorit, dan tab buatan sendiri dengan grup. Tab bisa dilepas jadi dock sendiri lalu digabung lagi.
 - Warna scene berupa garis di kiri, drag and drop, hapus scene dari tab Semua (dengan konfirmasi).
+- Klik kanan untuk menambah scene baru. Kalau ditambah dari ★ atau tab buatan sendiri, scene langsung masuk ke sana.
 
 **Kuro Bar**
 - **Emergency**: mengganti Program ke layar "be right back" yang berulang dengan musik, dan bisa membisukan semua audio lain. Pindah scene atau tekan lagi untuk mengembalikan semuanya.
@@ -40,6 +41,8 @@ Aku Kurohiko. Scene collection-ku makin lama makin banyak, dan daftar scene OBS 
 Dua tampilan: tema Kuro, atau mengikuti tema OBS kamu. Tersedia dalam bahasa Inggris dan Bahasa Indonesia.
 
 ## Instalasi (Windows)
+
+Butuh OBS Studio 31 atau lebih baru, 64-bit.
 
 1. Unduh `KuroDock-Setup-<versi>.exe` dari [Releases](https://github.com/Kurohiko-id/Kurodock/releases/latest) lalu jalankan. Installer otomatis menemukan folder OBS; untuk OBS portable, pilih foldernya lewat **Browse**.
 2. Buka OBS, lalu tampilkan Kuro Scenes, Kuro Bar dan Kuro Notes dari menu **Docks**.
