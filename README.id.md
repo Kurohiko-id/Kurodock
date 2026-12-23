@@ -28,7 +28,7 @@ Aku Kurohiko. Scene collection-ku makin lama makin banyak, dan daftar scene OBS 
 - Klik kanan source di hasil pencarian untuk pindah ke scene yang memakainya, atau tampilkan/sembunyikan per scene.
 - ★ Favorit, dan tab buatan sendiri dengan grup. Tab bisa dilepas jadi dock sendiri lalu digabung lagi.
 - Warna scene berupa garis di kiri, drag and drop, hapus scene dari tab Semua (dengan konfirmasi).
-- Klik kanan untuk menambah scene baru. Kalau ditambah dari ★ atau tab buatan sendiri, scene langsung masuk ke sana.
+- Klik kanan untuk menambah, mengganti nama atau menduplikat scene, atau membuka filternya. Scene yang ditambah dari ★ atau tab buatan sendiri langsung masuk ke sana.
 
 **Kuro Bar**
 - **Emergency**: mengganti Program ke layar "be right back" yang berulang dengan musik, dan bisa membisukan semua audio lain. Pindah scene atau tekan lagi untuk mengembalikan semuanya.
