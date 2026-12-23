@@ -571,7 +571,9 @@ private:
 	QTreeWidgetItem *makeGroup(const QString &name, bool collapsed, int at);
 	void moveScene(QTreeWidgetItem *item, QTreeWidgetItem *group);
 	QString askName(const QString &title, const QString &initial = {}, const QString &label = {});
-	void addScene();
+	void addScene(const QString &copyOf = {});
+	void renameScene(const QString &uuid);
+	bool nameTaken(const QString &name, const QString &title);
 	void syncTabs();
 	void showTabMenu(int index);
 	// Index as in the main tab bar: 0 All, 1 Favorites, 2+ user tabs. A
@@ -1165,6 +1167,14 @@ void SceneDock::showMenu(const QPoint &pos)
 		const QString uuid = item->data(0, UuidRole).toString();
 		const QTreeWidgetItem *currentGroup = item->parent();
 
+		menu.addAction(T("RenameScene"), this, [this, uuid] { renameScene(uuid); });
+		menu.addAction(T("DuplicateScene"), this, [this, uuid] { addScene(uuid); });
+		menu.addAction(T("Source.Filters"), this, [uuid] {
+			if (OBSSourceAutoRelease scene = sourceByUuid(uuid))
+				obs_frontend_open_source_filters(scene);
+		});
+		menu.addSeparator();
+
 		const bool favorite = item->data(0, StarRole).toInt() == 2;
 		menu.addAction(glyph(favorite ? "star" : "star-filled", favorite ? KuroMuted : StarColor, 14),
 			       T(favorite ? "Favorite.Remove" : "Favorite.Add"), this,
@@ -1310,28 +1320,55 @@ QString SceneDock::askName(const QString &title, const QString &initial, const Q
 	return ok ? name : QString();
 }
 
-// Creates an OBS scene. Made from Favorites or a user tab, it lands there too.
-// The program scene stays as it is: this may run mid-stream.
-void SceneDock::addScene()
+// Source names are unique in OBS. Warns and returns true if the name is in use.
+bool SceneDock::nameTaken(const QString &name, const QString &title)
 {
+	OBSSourceAutoRelease taken = obs_get_source_by_name(name.toUtf8().constData());
+	if (taken)
+		QMessageBox::warning(this, title, T("NewScene.Taken").arg(name));
+	return taken != nullptr;
+}
+
+// Creates an OBS scene, or a copy of the scene copyOf (by UUID). Made from
+// Favorites or a user tab, it lands there too. The program scene stays as it
+// is: this may run mid-stream.
+void SceneDock::addScene(const QString &copyOf)
+{
+	OBSSourceAutoRelease original;
+	if (!copyOf.isEmpty() && !(original = sourceByUuid(copyOf)))
+		return;
+	const QString base = original ? QString::fromUtf8(obs_source_get_name(original)) : QString();
 	QString name;
-	for (int n = 1;; n++) {
-		name = T("NewScene.Default").arg(n);
+	for (int n = original ? 2 : 1;; n++) {
+		name = original ? QStringLiteral("%1 %2").arg(base).arg(n) : T("NewScene.Default").arg(n);
 		OBSSourceAutoRelease taken = obs_get_source_by_name(name.toUtf8().constData());
 		if (!taken)
 			break;
 	}
-	name = askName(T("NewScene.Title"), name, T("NewScene.Name"));
-	if (name.isEmpty())
+	const QString title = T(original ? "DuplicateScene.Title" : "NewScene.Title");
+	name = askName(title, name, T("NewScene.Name"));
+	if (name.isEmpty() || nameTaken(name, title))
 		return;
-	if (OBSSourceAutoRelease taken = obs_get_source_by_name(name.toUtf8().constData())) {
-		QMessageBox::warning(this, T("NewScene.Title"), T("NewScene.Taken").arg(name));
-		return;
-	}
 	const int target = tab(); // before OBS adds the scene and the dock rebuilds
-	OBSSceneAutoRelease scene = obs_scene_create(name.toUtf8().constData());
+	OBSSceneAutoRelease scene =
+		original ? obs_scene_duplicate(obs_scene_from_source(original), name.toUtf8().constData(),
+					       OBS_SCENE_DUP_REFS)
+			 : obs_scene_create(name.toUtf8().constData());
 	if (scene && target >= 1)
 		toggleInTab(target, uuidOf(obs_scene_get_source(scene)));
+}
+
+// OBS sends source_rename, and every dock follows it.
+void SceneDock::renameScene(const QString &uuid)
+{
+	OBSSourceAutoRelease scene = sourceByUuid(uuid);
+	if (!scene)
+		return;
+	const QString old = QString::fromUtf8(obs_source_get_name(scene));
+	const QString name = askName(T("RenameScene.Title"), old, T("NewScene.Name"));
+	if (name.isEmpty() || name == old || nameTaken(name, T("RenameScene.Title")))
+		return;
+	obs_source_set_name(scene, name.toUtf8().constData());
 }
 
 } // namespace
