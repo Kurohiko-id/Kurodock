@@ -32,8 +32,8 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QLineEdit>
 #include <QJsonDocument>
 #include <QListWidget>
-#include <QNetworkAccessManager>
-#include <QNetworkReply>
+#include <QCoreApplication>
+#include <QPointer>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSlider>
@@ -41,11 +41,43 @@ with this program. If not, see <https://www.gnu.org/licenses/>
 #include <QVersionNumber>
 
 #include <algorithm>
+#include <thread>
+
+#define NOMINMAX
+#include <windows.h>
+#include <winhttp.h>
 
 namespace {
 
-// The public repo's newest release, for the update check.
-constexpr const char *UpdateUrl = "https://api.github.com/repos/Kurohiko-id/Kurodock/releases/latest";
+// GET over HTTPS; the body on status 200, else empty. Blocking: call it off the
+// UI thread. WinHTTP, not QNetworkAccessManager: the Qt that OBS ships has no
+// TLS backend, so Qt cannot open https:// URLs.
+QByteArray httpsGet(const wchar_t *host, const wchar_t *path)
+{
+	QByteArray body;
+	HINTERNET session = WinHttpOpen(L"Kurodock", WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME,
+					WINHTTP_NO_PROXY_BYPASS, 0); // GitHub requires a User-Agent
+	HINTERNET connection = session ? WinHttpConnect(session, host, INTERNET_DEFAULT_HTTPS_PORT, 0) : nullptr;
+	HINTERNET request = connection ? WinHttpOpenRequest(connection, L"GET", path, nullptr, WINHTTP_NO_REFERER,
+							   WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE)
+				       : nullptr;
+	DWORD status = 0, size = sizeof(status);
+	if (request && WinHttpSetTimeouts(request, 10000, 10000, 10000, 10000) &&
+	    WinHttpSendRequest(request, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) &&
+	    WinHttpReceiveResponse(request, nullptr) &&
+	    WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
+				WINHTTP_HEADER_NAME_BY_INDEX, &status, &size, WINHTTP_NO_HEADER_INDEX) &&
+	    status == 200) {
+		char buffer[8192];
+		DWORD read = 0;
+		while (WinHttpReadData(request, buffer, sizeof(buffer), &read) && read)
+			body.append(buffer, read);
+	}
+	for (HINTERNET handle : {request, connection, session})
+		if (handle)
+			WinHttpCloseHandle(handle);
+	return body;
+}
 
 QCheckBox *toggle(QWidget *parent, const char *label, const char *key)
 {
@@ -197,38 +229,36 @@ QWidget *aboutSection(QWidget *parent)
 	layout->addWidget(status);
 	layout->addWidget(support);
 
-	auto *network = new QNetworkAccessManager(box);
-	QObject::connect(check, &QPushButton::clicked, box, [network, check, status] {
+	QObject::connect(check, &QPushButton::clicked, box, [check, status] {
 		check->setEnabled(false);
 		status->setText(T("Update.Checking"));
-		QNetworkRequest request(QUrl(QString::fromUtf8(UpdateUrl)));
-		request.setHeader(QNetworkRequest::UserAgentHeader, "Kurodock"); // GitHub requires one
-		request.setTransferTimeout(10000);
-		QNetworkReply *reply = network->get(request);
-		QObject::connect(reply, &QNetworkReply::finished, check, [reply, check, status] {
-			reply->deleteLater();
-			check->setEnabled(true);
-			const int code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-			if (code == 404) { // the repo has no release yet
-				status->setText(T("Update.Latest"));
-				return;
-			}
-			const QJsonObject release = QJsonDocument::fromJson(reply->readAll()).object();
-			const QString tag = release["tag_name"].toString();
-			if (reply->error() != QNetworkReply::NoError || tag.isEmpty()) {
-				status->setText(T("Update.Failed"));
-				return;
-			}
-			const QVersionNumber latest =
-				QVersionNumber::fromString(tag.startsWith('v') ? tag.mid(1) : tag);
-			const QVersionNumber mine = QVersionNumber::fromString(QString::fromUtf8(PLUGIN_VERSION));
-			if (latest > mine)
-				status->setText(T("Update.Available")
-							.arg(latest.toString(),
-							     release["html_url"].toString().toHtmlEscaped()));
-			else
-				status->setText(T("Update.Latest"));
-		});
+		// The dialog may close before the answer comes: the reply goes back to
+		// the UI thread and is dropped if the widgets are gone.
+		// Known limit: detached thread; OBS quitting mid-check (up to ~40 s) could
+		// outlive the DLL. Join on unload if that ever shows up in crash logs.
+		std::thread([check = QPointer<QPushButton>(check), status = QPointer<QLabel>(status)] {
+			const QByteArray body = httpsGet(L"api.github.com", L"/repos/Kurohiko-id/Kurodock/releases/latest");
+			QMetaObject::invokeMethod(QCoreApplication::instance(), [check, status, body] {
+				if (!check || !status)
+					return;
+				check->setEnabled(true);
+				const QJsonObject release = QJsonDocument::fromJson(body).object();
+				const QString tag = release["tag_name"].toString();
+				if (tag.isEmpty()) {
+					status->setText(T("Update.Failed"));
+					return;
+				}
+				const QVersionNumber latest =
+					QVersionNumber::fromString(tag.startsWith('v') ? tag.mid(1) : tag);
+				const QVersionNumber mine = QVersionNumber::fromString(QString::fromUtf8(PLUGIN_VERSION));
+				if (latest > mine)
+					status->setText(T("Update.Available")
+								.arg(latest.toString(),
+								     release["html_url"].toString().toHtmlEscaped()));
+				else
+					status->setText(T("Update.Latest"));
+			});
+		}).detach();
 	});
 	return box;
 }
